@@ -9,7 +9,7 @@ the people using it. Harassment, insults and personal attacks are not accepted a
 ## Reporting
 
 Report unacceptable behaviour privately to the maintainers through
-[GitHub's private reporting](https://github.com/Evermind-sh/prettier-plugin-teal/security/advisories/new), marking
+[GitHub's private reporting](https://github.com/Evermind-sh/nx-lua/security/advisories/new), marking
 the report as a conduct issue, or by contacting a maintainer directly. Every report is reviewed and kept confidential.
 Maintainers may remove comments, commits and other contributions, and may ban anyone whose behaviour breaks these
 rules.

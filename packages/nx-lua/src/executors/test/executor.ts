@@ -1,5 +1,5 @@
-// Runs a project's busted specs. For a Teal project they run from the compiled Lua in <outDir>; for a Lua project, from
-// its sources. Modules resolve along the project's module path, at each folder the compiled Lua first, then the source,
+// Runs a project's busted specs. For a Teal project they run from the compiled Lua in <outDir>, along with any plain
+// `_spec.lua` among its sources; for a Lua project, from its sources. Modules resolve along the project's module path, at each folder the compiled Lua first, then the source,
 // then any extra folders.
 //
 // With `coverage` (the `coverage` configuration), each spec file runs in its own busted process under LuaCov, as many
@@ -53,8 +53,23 @@ const runExecutor: PromiseExecutor<TestExecutorSchema> = async (options, context
   const env = (extra: Record<string, string>): NodeJS.ProcessEnv =>
     luaEnv(context.root, options, { NX_LUA_HELPERS: helpers.join("\n"), ...extra });
 
+  const isSpecFile = (p: string): boolean => p.endsWith("_spec.lua");
+  const sourceSpecDir = rel(root, options.specDir ?? "spec");
+  const specs = [
+    ...filesUnder(diskTree(context.root), specDir, isSpecFile, new Set()),
+    // a Teal project's plain Lua specs are not compiled into the mirror: run them where they are
+    ...(compiled ? filesUnder(diskTree(context.root), sourceSpecDir, isSpecFile, new Set()) : []),
+  ];
+  if (specs.length === 0) {
+    console.error(`${project.name}: no *_spec.lua files under ${specDir}`);
+    return { success: false };
+  }
+
   if (!options.coverage) {
-    const result = await run(command, [...base, specDir], { cwd: context.root, env: env({}) });
+    const specDirs = [specDir, ...(compiled ? [sourceSpecDir] : [])].filter((d) =>
+      specs.some((s) => s.startsWith(`${d}/`)),
+    );
+    const result = await run(command, [...base, ...specDirs], { cwd: context.root, env: env({}) });
     return { success: result.code === 0 };
   }
 
@@ -71,11 +86,6 @@ const runExecutor: PromiseExecutor<TestExecutorSchema> = async (options, context
       NX_LUA_COVERAGE_EXCLUDE: excludeDirs.map((d) => `^${escape(`${compiled ? rel(outDir, d) : d}/`)}`).join("\n"),
     });
 
-  const specs = filesUnder(diskTree(context.root), specDir, (p) => p.endsWith("_spec.lua"), new Set());
-  if (specs.length === 0) {
-    console.error(`${project.name}: no *_spec.lua files under ${specDir}`);
-    return { success: false };
-  }
   const shards = specs.map((spec, n) => ({ spec, stats: `${out}/luacov.stats.${n + 1}.out` }));
   const workers = Math.max(1, Math.min(options.parallel ?? availableParallelism(), shards.length));
   let next = 0;

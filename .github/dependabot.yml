@@ -19,3 +19,7 @@ updates:
     groups:
       dev-tools:
         patterns: ["*"]
+    ignore:
+      # Nx 24's peer range stops at TypeScript 6; move with Nx.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

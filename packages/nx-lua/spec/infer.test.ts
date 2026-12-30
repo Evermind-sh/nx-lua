@@ -72,21 +72,21 @@ describe("inferTargets", () => {
 describe("compileOutputs", () => {
   it("splits around nested projects so restoring one never deletes another's output", () => {
     const tree = fixtureTree([
-      "game/project.json",
-      "game/main.tl",
-      "game/ui/menu.tl",
-      "game/assets/logo.png",
-      "game/data/project.json",
-      "game/data/items.tl",
-      "game/world/map.tl",
-      "game/world/gen/project.json",
-      "game/world/gen/noise.tl",
+      "app/project.json",
+      "app/main.tl",
+      "app/ui/menu.tl",
+      "app/assets/logo.png",
+      "app/data/project.json",
+      "app/data/items.tl",
+      "app/world/map.tl",
+      "app/world/gen/project.json",
+      "app/world/gen/noise.tl",
     ]);
-    expect(compileOutputs(tree, "game", ["game/data", "game/world/gen"], "dist/lua").sort()).toEqual(
+    expect(compileOutputs(tree, "app", ["app/data", "app/world/gen"], "dist/lua").sort()).toEqual(
       [
-        "{workspaceRoot}/dist/lua/game/*.lua",
-        "{workspaceRoot}/dist/lua/game/ui",
-        "{workspaceRoot}/dist/lua/game/world/*.lua",
+        "{workspaceRoot}/dist/lua/app/*.lua",
+        "{workspaceRoot}/dist/lua/app/ui",
+        "{workspaceRoot}/dist/lua/app/world/*.lua",
       ].sort(),
     );
   });

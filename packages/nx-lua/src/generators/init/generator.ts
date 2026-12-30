@@ -19,7 +19,10 @@ export const registeredOptions = (tree: Tree): LuaPluginOptions | undefined => {
 /** tlconfig.lua for the editor's language server and `tl check`, matching the compile's module path. */
 export const tlconfig = (o: LuaPluginOptions): string => {
   const n = normalizeOptions(o);
-  const dirs = [...n.typeRoots, ...n.moduleRoots, "."].map((d) => JSON.stringify(d)).join(", ");
+  // the plugin's own busted, luassert, bit and ffi declarations come last, as in the compile
+  const dirs = [...n.typeRoots, ...n.moduleRoots, ".", "node_modules/@evermind-sh/nx-lua/types"]
+    .map((d) => JSON.stringify(d))
+    .join(", ");
   return [
     "-- For the Teal language server and `tl check`. Builds use the compile target, which resolves modules from each",
     "-- project's own root first; keep this list in step with the plugin's typeRoots and moduleRoots in nx.json.",

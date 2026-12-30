@@ -148,7 +148,7 @@ export const inferTargets = (
     options: { lua: o.lua, dir: teal ? child(o.outDir, root) : root, compiled: teal },
     ...(teal ? { dependsOn: [o.compileTargetName] } : {}),
     inputs: teal
-      ? [{ dependentTasksOutputFiles: "**/*.lua" }, ...runtimeInputs(o).slice(0, 1)]
+      ? ["default", { dependentTasksOutputFiles: "**/*.lua" }, ...runtimeInputs(o).slice(0, 1)]
       : ["default", ...runtimeInputs(o).slice(0, 1)],
     cache: true,
     metadata: {

@@ -3,8 +3,8 @@ import { defaultModulePaths, foldersOf, interpolate, ownerOf, resolveModule } fr
 
 describe("defaultModulePaths", () => {
   const projects = [
-    { name: "game", root: "game", projectType: "application" },
-    { name: "game-data", root: "game/data", projectType: "library" },
+    { name: "app", root: "app", projectType: "application" },
+    { name: "app-data", root: "app/data", projectType: "library" },
     { name: "sim", root: "libs/sim", projectType: "library" },
   ];
 
@@ -13,7 +13,7 @@ describe("defaultModulePaths", () => {
   });
 
   it("adds the application a project is nested in", () => {
-    expect(defaultModulePaths({ root: "game/data" }, [], projects)).toEqual(["game/data", "game", "."]);
+    expect(defaultModulePaths({ root: "app/data" }, [], projects)).toEqual(["app/data", "app", "."]);
   });
 
   it("lists the workspace root once for a project at it", () => {
@@ -37,7 +37,7 @@ describe("resolveModule", () => {
     "libs/sim/init.tl",
     "libs/ui/init.lua",
     "types/love.d.tl",
-    "game/data/gen/x.txt",
+    "app/data/gen/x.txt",
   ]);
   const folders = foldersOf(files);
 
@@ -49,7 +49,7 @@ describe("resolveModule", () => {
   });
 
   it("falls back to the deepest folder on the way, for a module not generated yet", () => {
-    expect(resolveModule("data.gen.tiles", ["game", "."], files, folders)).toBe("game/data/gen");
+    expect(resolveModule("data.gen.tiles", ["app", "."], files, folders)).toBe("app/data/gen");
   });
 
   it("finds nothing for a rock or a built-in", () => {
@@ -59,7 +59,7 @@ describe("resolveModule", () => {
 
 describe("ownerOf", () => {
   it("picks the deepest project root", () => {
-    expect(ownerOf("game/data/a.tl", ["game", "game/data", "."])).toBe("game/data");
-    expect(ownerOf("tools/x.lua", ["game", "."])).toBe(".");
+    expect(ownerOf("app/data/a.tl", ["app", "app/data", "."])).toBe("app/data");
+    expect(ownerOf("tools/x.lua", ["app", "."])).toBe(".");
   });
 });

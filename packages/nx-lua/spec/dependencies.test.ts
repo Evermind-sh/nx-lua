@@ -42,10 +42,10 @@ describe("modulePathsOf", () => {
       name: "sim",
       root: "libs/sim",
       targets: {
-        compile: { executor: "@evermind-sh/nx-lua:compile", options: { modulePaths: ["{projectRoot}", "game", "."] } },
+        compile: { executor: "@evermind-sh/nx-lua:compile", options: { modulePaths: ["{projectRoot}", "app", "."] } },
       },
     };
-    expect(modulePathsOf(project, ["libs"], [])).toEqual(["libs/sim", "game", "."]);
+    expect(modulePathsOf(project, ["libs"], [])).toEqual(["libs/sim", "app", "."]);
     expect(modulePathsOf({ name: "sim", root: "libs/sim" }, ["libs"], [])).toEqual(["libs/sim", "libs", "."]);
   });
 });

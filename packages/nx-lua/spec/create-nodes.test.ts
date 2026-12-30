@@ -28,10 +28,10 @@ const context = (root: string): CreateNodesContext => ({
 describe("createNodes", () => {
   it("infers targets for project.json and rockspec projects, naming a rockspec-only one from its package", async () => {
     const root = make({
-      "game/project.json": JSON.stringify({ name: "game", projectType: "application" }),
-      "game/main.tl": "",
-      "game/data/project.json": JSON.stringify({ name: "game-data" }),
-      "game/data/items.tl": "",
+      "app/project.json": JSON.stringify({ name: "app", projectType: "application" }),
+      "app/main.tl": "",
+      "app/data/project.json": JSON.stringify({ name: "app-data" }),
+      "app/data/items.tl": "",
       "rock/rockspecs/thing-1.0-1.rockspec": 'package = "thing"\nversion = "1.0-1"\n',
       "rock/thing.lua": "return {}",
       "docs/project.json": JSON.stringify({ name: "docs" }),
@@ -41,8 +41,8 @@ describe("createNodes", () => {
     const [, fn] = createNodes;
     const results = await fn(
       [
-        "game/project.json",
-        "game/data/project.json",
+        "app/project.json",
+        "app/data/project.json",
         "rock/rockspecs/thing-1.0-1.rockspec",
         "docs/project.json",
         "lua_modules/lib/luarocks/rocks-5.1/busted/2.3.0-1/busted-2.3.0-1.rockspec",
@@ -55,10 +55,10 @@ describe("createNodes", () => {
       "lua_modules/lib/luarocks/rocks-5.1/busted/2.3.0-1/busted-2.3.0-1.rockspec",
     );
     expect(byFile["docs/project.json"]).toEqual({});
-    const data = byFile["game/data/project.json"]?.projects?.["game/data"];
-    expect(data?.targets?.["compile"]?.options).toMatchObject({ modulePaths: ["game/data", "game", "."] });
-    const game = byFile["game/project.json"]?.projects?.["game"];
-    expect(game?.targets?.["compile"]?.outputs).toEqual(["{workspaceRoot}/dist/lua/game/*.lua"]);
+    const data = byFile["app/data/project.json"]?.projects?.["app/data"];
+    expect(data?.targets?.["compile"]?.options).toMatchObject({ modulePaths: ["app/data", "app", "."] });
+    const appProject = byFile["app/project.json"]?.projects?.["app"];
+    expect(appProject?.targets?.["compile"]?.outputs).toEqual(["{workspaceRoot}/dist/lua/app/*.lua"]);
     const rock = byFile["rock/rockspecs/thing-1.0-1.rockspec"]?.projects?.["rock"];
     expect(rock?.name).toBe("thing");
     expect(Object.keys(rock?.targets ?? {})).toEqual(["load-check"]);

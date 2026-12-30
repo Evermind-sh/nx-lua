@@ -9,7 +9,16 @@
 // workspace's nx and @nx/devkit and its rocks tree (tools/setup.sh). The plugin is named as users name it.
 import { strict as assert } from "node:assert";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -70,6 +79,12 @@ try {
     "libs/hello/spec/hello_spec.tl",
     'local assert = require("luassert")\nlocal hello = require("hello")\ndescribe("hello", function()\n\tit("greets the world", function()\n\t\tassert.equal("Hello, world!", hello.world())\n\tend)\nend)\n',
   );
+  // plain Lua inside a Teal project: its spec runs and the module is load-checked where it is, not from the mirror
+  write("libs/hello/legacy.lua", "return { answer = function() return 42 end }\n");
+  write(
+    "libs/hello/spec/legacy_spec.lua",
+    'local legacy = require("hello.legacy")\ndescribe("legacy", function()\n\tit("answers", function()\n\t\tassert.equal(42, legacy.answer())\n\tend)\nend)\n',
+  );
 
   const targets = Object.keys((JSON.parse(nx(["show", "project", "hello", "--json"])) as { targets: object }).targets);
   for (const t of ["compile", "lint", "test", "load-check"]) assert.ok(targets.includes(t), `hello has no ${t} target`);
@@ -83,6 +98,7 @@ try {
   );
 
   nx(["run-many", "-t", "compile", "lint", "test", "load-check", "--output-style=stream"]);
+  assert.match(nx(["run", "hello:test", "--output-style=stream", "--skip-nx-cache"]), /2 successes/);
   assert.match(nx(["run", "hello:test:coverage", "--output-style=stream"]), /100\.00% line coverage/);
   assert.match(nx(["run", "util:test:coverage", "--output-style=stream"]), /100\.00% line coverage/);
 
@@ -95,6 +111,8 @@ try {
     `local function f()\n${Array.from({ length: 201 }, (_, i) => `local v${i} = ${i}`).join("\n")}\nend\nreturn f\n`,
   );
   assert.match(nx(["run", "util:load-check", "--output-style=stream"], true), /big\.lua: does not load/);
+  renameSync(join(workspace, "util/big.lua"), join(workspace, "libs/hello/big.lua"));
+  assert.match(nx(["run", "hello:load-check", "--output-style=stream"], true), /hello\/big\.lua: does not load/);
   console.log(`smoke: ${tarball} installs, generates, compiles, tests with coverage, loads and builds the graph`);
 } finally {
   rmSync(workspace, { recursive: true, force: true });
