@@ -21,7 +21,9 @@ describe("init", () => {
     const ignore = tree.read(".gitignore", "utf-8") ?? "";
     expect(ignore).toContain("node_modules\n\n# Lua tools and output (nx-lua)\nlua_modules/\n");
     expect(ignore.match(/lua_modules\//g)).toHaveLength(1);
-    expect(tree.read("tlconfig.lua", "utf-8")).toContain('include_dir = { "types", "libs", "." }');
+    expect(tree.read("tlconfig.lua", "utf-8")).toContain(
+      'include_dir = { "types", "libs", ".", "node_modules/@evermind-sh/nx-lua/types" }',
+    );
   });
 
   it("leaves an existing tlconfig.lua alone", async () => {

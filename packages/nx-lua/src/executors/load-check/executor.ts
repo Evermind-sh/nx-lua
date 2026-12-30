@@ -1,5 +1,5 @@
 // Loads every Lua file of a project with the interpreter's own `loadfile`, which compiles without running, through
-// lua/load-check.lua. tl checks types, not the interpreter's parser, so code past one of its limits (LuaJIT allows 60
+// lua/load-check.lua: for a Teal project, its compiled mirror and any plain Lua among its sources. tl checks types, not the interpreter's parser, so code past one of its limits (LuaJIT allows 60
 // upvalues and 200 locals per function) passes the type check and fails only when it is loaded; this fails first.
 import type { PromiseExecutor } from "@nx/devkit";
 import { relative } from "node:path";
@@ -25,7 +25,12 @@ const runExecutor: PromiseExecutor<LoadCheckExecutorSchema> = async (options, co
     options.compiled ? rel(dir, relative(project.root, n)) : n,
   );
   const skip = new Set([...nested, ...paths(options.exclude, project).map((e) => rel(dir, e))]);
-  const files = filesUnder(diskTree(context.root), dir, isLua, skip);
+  const tree = diskTree(context.root);
+  // a Teal project's own plain Lua is not in the compiled mirror: check it where it is
+  const sources = options.compiled
+    ? filesUnder(tree, project.root, isLua, new Set(nestedRoots(project.root, allRoots(context))))
+    : [];
+  const files = [...new Set([...filesUnder(tree, dir, isLua, skip), ...sources])];
   if (files.length === 0) {
     console.log(`${project.name}: no Lua files under ${dir}`);
     return { success: true };

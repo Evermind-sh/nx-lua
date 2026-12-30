@@ -10,7 +10,7 @@ caching, and a project graph read from `require`, so `nx affected` and task orde
 - **test**: runs the project's [busted](https://lunarmodules.github.io/busted/) specs, from the compiled Lua for a
   Teal project. `-c coverage` runs each spec file in its own process under
   [LuaCov](https://lunarmodules.github.io/luacov/), on every core, and reports line coverage against a threshold.
-- **load-check**: loads every Lua file with the interpreter's own parser, without running it, which catches what a
+- **load-check**: loads every Lua file (a Teal project's compiled Lua and any plain Lua among its sources) with the interpreter's own parser, without running it, which catches what a
   type check can't (LuaJIT's limits of 60 upvalues and 200 locals per function, say).
 - **lint**: passes when compile does; tl's type check is the lint.
 - **The project graph** comes from every `require` in each project's `.tl`, `.lua` and `.d.tl` files, specs included,
@@ -36,7 +36,7 @@ nx add @evermind-sh/nx-lua
 ```
 
 That installs the package and runs its `init` generator, which adds the plugin to `nx.json`, ignores the rocks tree
-and the output in `.gitignore` and writes a `tlconfig.lua` so editors resolve modules the way the compile does.
+and the output in `.gitignore` and writes a `tlconfig.lua` so editors resolve modules much as the compile does (the compile also searches each project's own root first).
 
 Then create a library, or add a `project.json` to a folder of existing Lua code:
 
@@ -81,7 +81,7 @@ path all come from that one list, so they agree. With `"moduleRoots": ["libs"]`,
 A project with different needs sets `modulePaths` on its `compile` and `test` targets; the graph reads it from there:
 
 ```json
-{ "targets": { "compile": { "options": { "modulePaths": ["{projectRoot}", "libs", "game", "."] } } } }
+{ "targets": { "compile": { "options": { "modulePaths": ["{projectRoot}", "libs", "apps/shell", "."] } } } }
 ```
 
 A `require` with a computed name (`require(name)`) can't be read without running the code; declare that dependency in
@@ -142,7 +142,13 @@ return { exclude = { ["main.tl"] = "entry point; covered by the end-to-end tests
 
 ## Limits
 
-- Tested with LuaJIT 2.1, tl 0.24, busted 2.3 and LuaCov 0.17, on Linux and macOS.
+- Tested with LuaJIT 2.1, tl 0.24, busted 2.3 and LuaCov 0.17. CI runs on Linux; it is also used on macOS.
+- In a Teal project, plain `_spec.lua` files run beside the compiled specs, but line coverage counts only the
+  compiled Teal.
+- Compile hooks are not among the compile target's inputs, and what they write is not among its outputs: add both to
+  the target (`inputs`, `outputs`) when you use hooks, or the cache can replay a stale result.
+- Inference and the graph read files on disk, gitignored ones included (folders such as `node_modules`, `dist`,
+  `coverage` and `lua_modules` are always skipped).
 - The executors run POSIX tools only through Lua (`mkdir -p` in the compile); Windows is untested.
 
 ## License

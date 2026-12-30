@@ -44,6 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Nx Release reads every commit since the last tag
+          persist-credentials: false # no push token in .git/config while dependencies install and tests run
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -56,8 +57,9 @@ jobs:
       - name: Install LuaRocks and the Lua tools the specs and the smoke test run
         run: tools/install-luarocks.sh && tools/setup.sh
       - run: pnpm install --frozen-lockfile
-      - name: Type-check and test
-        run: pnpm nx run-many -t typecheck test
+      - name: Type-check, test, and check and smoke-test the built package
+        # before anything is tagged or pushed; the package is checked again below once it carries its version
+        run: pnpm nx run-many -t typecheck test verify-package smoke
       - name: Version, changelog, tag and GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +68,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # the token is in .git/config only for this step's push, and taken out again whatever the outcome
+          trap 'git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"' EXIT
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           args=(--skip-publish)
           if [ "$SPECIFIER" != auto ]; then args+=("$SPECIFIER"); fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
