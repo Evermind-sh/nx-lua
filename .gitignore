@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+dist/
+coverage/
+.nx/*
+!.nx/pipelines/
+*.tgz
+vitest.config.*.timestamp*
+.vitest
+# the Lua tools tools/setup.sh installs, and LuaRocks' wrappers
+lua_modules/
+.luarocks/
+/lua
+/luarocks
+.env
+.idea

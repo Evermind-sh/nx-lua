@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "$id": "NxLuaInit",
+  "title": "Set up nx-lua",
+  "description": "Register the plugin in nx.json, ignore the rocks tree and the build output, and write tlconfig.lua.",
+  "type": "object",
+  "properties": {
+    "outDir": {
+      "type": "string",
+      "description": "Where compiled Lua goes, relative to the workspace root. Default: dist/lua."
+    },
+    "moduleRoots": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Folders whose paths are module names for every project (libs, say)."
+    },
+    "tlconfig": {
+      "type": "boolean",
+      "description": "Write a tlconfig.lua for editors when there is none.",
+      "default": true
+    },
+    "skipFormat": {
+      "type": "boolean",
+      "description": "Skip formatting the files written.",
+      "default": false,
+      "x-priority": "internal"
+    }
+  },
+  "required": []
+}

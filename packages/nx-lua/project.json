@@ -1,0 +1,72 @@
+{
+  "name": "nx-lua",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/nx-lua/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/nx-lua",
+        "main": "packages/nx-lua/src/index.ts",
+        "tsConfig": "packages/nx-lua/tsconfig.lib.json",
+        "assets": [
+          { "input": "packages/nx-lua/src", "glob": "**/*.json", "output": "src" },
+          { "input": "packages/nx-lua/src", "glob": "**/*.d.ts", "output": "src" },
+          { "input": "packages/nx-lua/lua", "glob": "*.lua", "output": "lua" },
+          { "input": "packages/nx-lua/types", "glob": "*.d.tl", "output": "types" },
+          { "input": "packages/nx-lua", "glob": "executors.json", "output": "." },
+          { "input": "packages/nx-lua", "glob": "generators.json", "output": "." },
+          { "input": ".", "glob": "README.md", "output": "." },
+          { "input": ".", "glob": "LICENSE", "output": "." }
+        ]
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tools/**/*.ts"],
+      "options": {
+        "commands": [
+          "tsc -p packages/nx-lua/tsconfig.lib.json --noEmit",
+          "tsc -p packages/nx-lua/tsconfig.spec.json --noEmit",
+          "tsc -p tools/tsconfig.json"
+        ]
+      }
+    },
+    "verify-package": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": [
+        "production",
+        "{workspaceRoot}/tools/verify-package.ts",
+        { "dependentTasksOutputFiles": "**/*", "transitive": false }
+      ],
+      "options": {
+        "command": "node tools/verify-package.ts dist/packages/nx-lua"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/smoke.ts dist/packages/nx-lua"
+      }
+    }
+  },
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  }
+}

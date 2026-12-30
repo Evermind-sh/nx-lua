@@ -1,0 +1,70 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "production": [
+      "default",
+      "!{projectRoot}/spec/**/*",
+      "!{projectRoot}/vitest.config.mts",
+      "!{projectRoot}/tsconfig.spec.json",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)"
+    ],
+    "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/package.json"],
+    "lua": [
+      {
+        "runtime": "luajit -v 2>/dev/null || echo no luajit"
+      },
+      {
+        "runtime": "cat lua_modules/lib/luarocks/rocks-5.1/manifest 2>/dev/null | cksum || echo no rocks"
+      }
+    ]
+  },
+  "targetDefaults": {
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": ["default", "lua"]
+    },
+    "@nx/js:tsc": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production", "{workspaceRoot}/README.md", "{workspaceRoot}/LICENSE"]
+    }
+  },
+  "release": {
+    "projects": ["nx-lua"],
+    "releaseTag": {
+      "pattern": "v{version}"
+    },
+    "version": {
+      "preVersionCommand": "pnpm exec nx run-many -t build",
+      "conventionalCommits": true
+    },
+    "changelog": {
+      "workspaceChangelog": {
+        "file": "{workspaceRoot}/CHANGELOG.md",
+        "createRelease": "github",
+        "renderOptions": {
+          "authors": false
+        }
+      },
+      "projectChangelogs": false
+    },
+    "git": {
+      "commitMessage": "chore(release): {version}"
+    }
+  },
+  "analytics": false,
+  "plugins": [
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testTargetName": "test",
+        "ciTargetName": "test-ci"
+      }
+    }
+  ]
+}

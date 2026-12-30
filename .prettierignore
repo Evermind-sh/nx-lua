@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+CHANGELOG.md
+dist/
+coverage/
+.nx/*
+!.nx/pipelines/
+lua_modules/
+.agents/
+.claude/

@@ -1,0 +1,19 @@
+{
+  "executors": {
+    "compile": {
+      "implementation": "./src/executors/compile/executor",
+      "schema": "./src/executors/compile/schema.json",
+      "description": "Type-check a project's Teal with tl, warnings as errors, and write its Lua"
+    },
+    "test": {
+      "implementation": "./src/executors/test/executor",
+      "schema": "./src/executors/test/schema.json",
+      "description": "Run a project's busted specs, optionally under LuaCov with a coverage threshold"
+    },
+    "load-check": {
+      "implementation": "./src/executors/load-check/executor",
+      "schema": "./src/executors/load-check/schema.json",
+      "description": "Load every Lua file with the interpreter's own parser, without running it"
+    }
+  }
+}

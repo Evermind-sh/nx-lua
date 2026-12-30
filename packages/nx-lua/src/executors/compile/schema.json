@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "Compile Teal",
+  "description": "Type-check a project's Teal with tl, warnings as errors, and write its Lua to <outDir>/<same path>.lua.",
+  "type": "object",
+  "properties": {
+    "lua": {
+      "type": "string",
+      "description": "The Lua interpreter that runs tl: a command on PATH or a path.",
+      "default": "luajit"
+    },
+    "luaVersion": {
+      "type": "string",
+      "description": "The Lua version of the rocks tree, as in <rocksTree>/share/lua/<luaVersion>.",
+      "default": "5.1"
+    },
+    "rocksTree": {
+      "type": "string",
+      "description": "The LuaRocks tree holding tl, relative to the workspace root.",
+      "default": "lua_modules"
+    },
+    "outDir": {
+      "type": "string",
+      "description": "Where the Lua goes, mirroring each source path, relative to the workspace root.",
+      "default": "dist/lua"
+    },
+    "modulePaths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The folders a require resolves from, in order. {projectRoot} and {projectName} are replaced. The plugin infers it."
+    },
+    "typeRoots": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Folders of .d.tl declarations and global environments, searched first.",
+      "default": ["types"]
+    },
+    "globals": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Global environments every source sees, by module name in a type root (love for types/love.d.tl).",
+      "default": []
+    },
+    "genTarget": {
+      "type": "string",
+      "enum": ["5.1", "5.3", "5.4"],
+      "description": "The Lua version tl writes code for (5.1 also covers LuaJIT).",
+      "default": "5.1"
+    },
+    "genCompat": {
+      "type": "string",
+      "enum": ["off", "optional", "required"],
+      "description": "How tl's output reaches features the target lacks.",
+      "default": "off"
+    },
+    "specDir": {
+      "type": "string",
+      "description": "The spec folder, relative to the project root. Its files also see busted's globals.",
+      "default": "spec"
+    },
+    "skip": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Folders of the project to leave out, relative to its root, as if they were nested projects."
+    },
+    "only": {
+      "type": "string",
+      "description": "Compile only this folder of the project, relative to its root. Modules still resolve as for the whole project."
+    },
+    "hooks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Lua files returning { module = function(file, type), done = function(write, check_only) }, to derive more output from the checked types."
+    },
+    "check": {
+      "type": "boolean",
+      "description": "Only type-check; write nothing.",
+      "default": false
+    }
+  },
+  "required": []
+}

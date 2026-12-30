@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "busted specs",
+  "description": "Run a project's busted specs, optionally under LuaCov with a line coverage threshold.",
+  "type": "object",
+  "properties": {
+    "lua": {
+      "type": "string",
+      "description": "The Lua interpreter that runs the coverage check.",
+      "default": "luajit"
+    },
+    "luaVersion": {
+      "type": "string",
+      "description": "The Lua version of the rocks tree, as in <rocksTree>/share/lua/<luaVersion>.",
+      "default": "5.1"
+    },
+    "rocksTree": {
+      "type": "string",
+      "description": "The LuaRocks tree holding busted and luacov, relative to the workspace root.",
+      "default": "lua_modules"
+    },
+    "outDir": {
+      "type": "string",
+      "description": "Where compiled Lua is, relative to the workspace root.",
+      "default": "dist/lua"
+    },
+    "modulePaths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The folders a require resolves from, in order; each is tried in <outDir> first when compiled. The plugin infers it."
+    },
+    "specDir": {
+      "type": "string",
+      "description": "The spec folder, relative to the project root.",
+      "default": "spec"
+    },
+    "compiled": {
+      "type": "boolean",
+      "description": "Run the specs from the compiled Lua in <outDir> (a Teal project).",
+      "default": false
+    },
+    "luaPaths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "More folders to resolve modules from, after the module path (generated Lua, say)."
+    },
+    "cpath": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "busted's --cpath entries for native modules, as ?.so patterns."
+    },
+    "helpers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Lua files to run before the specs, as busted helpers."
+    },
+    "busted": {
+      "type": "string",
+      "description": "The busted command. Default: <rocksTree>/bin/busted."
+    },
+    "commandPrefix": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "A command to run busted through, such as a resource limiter."
+    },
+    "seed": {
+      "type": "number",
+      "description": "busted's --seed, for a run whose shuffled order should repeat."
+    },
+    "coverage": {
+      "type": "boolean",
+      "description": "Run under LuaCov, one process per spec file, and report line coverage.",
+      "default": false
+    },
+    "coverageThreshold": {
+      "type": "number",
+      "description": "Fail under this line coverage percentage.",
+      "default": 0
+    },
+    "coverageDir": {
+      "type": "string",
+      "description": "Where LuaCov's stats and report go.",
+      "default": "{workspaceRoot}/coverage/{projectRoot}"
+    },
+    "parallel": {
+      "type": "number",
+      "description": "How many spec files run at once under coverage. Default: the number of cores."
+    }
+  },
+  "required": []
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "Load check",
+  "description": "Load every Lua file of a project with the interpreter's own parser, without running it.",
+  "type": "object",
+  "properties": {
+    "lua": {
+      "type": "string",
+      "description": "The Lua interpreter whose parser the files must pass.",
+      "default": "luajit"
+    },
+    "dir": {
+      "type": "string",
+      "description": "The folder to check, relative to the workspace root. The plugin infers the compiled mirror for a Teal project. Default: the project root."
+    },
+    "compiled": {
+      "type": "boolean",
+      "description": "dir is a compiled mirror of the project, so nested projects are skipped at their mirrored paths.",
+      "default": false
+    },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Folders to leave out, relative to dir."
+    }
+  },
+  "required": []
+}

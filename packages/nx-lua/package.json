@@ -1,0 +1,49 @@
+{
+  "name": "@evermind-sh/nx-lua",
+  "version": "0.0.0",
+  "description": "Lua and Teal support for Nx: inferred compile, test and load-check targets, and a project graph read from require",
+  "keywords": [
+    "nx",
+    "nx-plugin",
+    "lua",
+    "luajit",
+    "teal",
+    "tl",
+    "busted",
+    "luarocks",
+    "monorepo"
+  ],
+  "homepage": "https://github.com/Evermind-sh/nx-lua#readme",
+  "bugs": {
+    "url": "https://github.com/Evermind-sh/nx-lua/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Evermind-sh/nx-lua.git",
+    "directory": "packages/nx-lua"
+  },
+  "license": "MIT",
+  "author": "Evermind",
+  "type": "commonjs",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "files": [
+    "src",
+    "lua",
+    "types",
+    "executors.json",
+    "generators.json"
+  ],
+  "executors": "./executors.json",
+  "generators": "./generators.json",
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@nx/devkit": "^24.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
