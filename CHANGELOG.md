@@ -2,6 +2,7 @@
 
 ### 🚀 Features
 
+- infer Lua and Teal targets and read the project graph from require ([2069b23](https://github.com/Evermind-sh/nx-lua/commit/2069b23))
 - **nx-cloud:** set up nx cloud workspace ([#4](https://github.com/Evermind-sh/nx-lua/pull/4))
 
 ### 🩹 Fixes
