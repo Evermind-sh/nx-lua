@@ -83,6 +83,10 @@
       "description": "Where LuaCov's stats and report go.",
       "default": "{workspaceRoot}/coverage/{projectRoot}"
     },
+    "coverageReasonCheck": {
+      "type": "string",
+      "description": "A Lua file returning function(path, reason, projectRoot), called under coverage for each exclusion in the project's coverage.lua: it returns nothing to accept the reason, or a message to fail the run. Relative to the workspace root; {projectRoot} and {projectName} are replaced."
+    },
     "parallel": {
       "type": "number",
       "description": "How many spec files run at once under coverage. Default: the number of cores."

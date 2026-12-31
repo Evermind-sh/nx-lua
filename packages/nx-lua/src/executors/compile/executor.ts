@@ -7,18 +7,43 @@ import type { PromiseExecutor } from "@nx/devkit";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { diskTree, filesUnder, isInside, isLua, isTeal, nestedRoots } from "../../utils/files";
-import { allRoots, luaEnv, packageFile, paths, projectOf, rel, run } from "../../utils/lua";
+import { allRoots, luaEnv, packageFile, paths, prefixed, projectOf, rel, run } from "../../utils/lua";
 import type { CompileExecutorSchema } from "./schema";
 
 /** tl's module path for these folders: `?.lua` and `?/init.lua` in each (tl tries `.tl` and `.d.tl` for each). */
 export const tlPath = (dirs: readonly string[]): string =>
   dirs.flatMap((d) => (d === "." ? ["./?.lua", "./?/init.lua"] : [`${d}/?.lua`, `${d}/?/init.lua`])).join(";");
 
+/**
+ * compile.lua's arguments for how a project's modules resolve and its Lua is written, shared by the executor and
+ * compileFile: tl's module path (the type roots, the project's module path, then this package's declarations), the
+ * spec folder, the code generation target and the global environments.
+ */
+export const resolutionArgs = (options: CompileExecutorSchema, project: { name: string; root: string }): string[] => {
+  const modulePaths = paths(options.modulePaths ?? [project.root, "."], project);
+  const typeRoots = paths(options.typeRoots ?? ["types"], project);
+  return [
+    "--path",
+    tlPath([...typeRoots, ...modulePaths, packageFile("types")]),
+    "--spec",
+    `${rel(project.root, options.specDir ?? "spec")}/`,
+    "--target",
+    options.genTarget ?? "5.1",
+    "--compat",
+    options.genCompat ?? "off",
+    ...(options.globals ?? []).flatMap((g) => ["--global", g]),
+  ];
+};
+
+/** Where a project's compile writes its Lua, relative to the workspace root. */
+export const outDirOf = (options: CompileExecutorSchema, project: { name: string; root: string }): string =>
+  paths([options.outDir ?? "dist/lua"], project)[0] ?? "dist/lua";
+
 const runExecutor: PromiseExecutor<CompileExecutorSchema> = async (options, context) => {
   const project = projectOf(context);
   const root = project.root;
   const tree = diskTree(context.root);
-  const outDir = paths([options.outDir ?? "dist/lua"], project)[0] ?? "dist/lua";
+  const outDir = outDirOf(options, project);
   const skipped = new Set([
     ...nestedRoots(root, allRoots(context)),
     ...paths(options.skip, project).map((s) => rel(root, s)),
@@ -32,23 +57,19 @@ const runExecutor: PromiseExecutor<CompileExecutorSchema> = async (options, cont
   }
   if (!options.check) clearOutput(context.root, outDir, scope, skipped);
 
-  const modulePaths = paths(options.modulePaths ?? [root, "."], project);
-  const typeRoots = paths(options.typeRoots ?? ["types"], project);
   const args = [
     packageFile("lua", "compile.lua"),
-    "--path",
-    tlPath([...typeRoots, ...modulePaths, packageFile("types")]),
-    "--spec",
-    `${rel(root, options.specDir ?? "spec")}/`,
-    "--target",
-    options.genTarget ?? "5.1",
-    "--compat",
-    options.genCompat ?? "off",
-    ...(options.globals ?? []).flatMap((g) => ["--global", g]),
+    ...resolutionArgs(options, project),
     ...paths(options.hooks, project).flatMap((h) => ["--hook", h]),
-    ...(options.check ? ["--check"] : ["--out", outDir]),
+    "--project-root",
+    root,
+    "--project-name",
+    project.name,
+    "--out",
+    outDir,
+    ...(options.check ? ["--check"] : []),
   ];
-  const result = await run(options.lua ?? "luajit", args, {
+  const result = await run(...prefixed(options.commandPrefix, options.lua ?? "luajit", args), {
     cwd: context.root,
     env: luaEnv(context.root, options),
     input: files.join("\n") + "\n",

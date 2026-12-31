@@ -124,6 +124,10 @@ const runExecutor: PromiseExecutor<TestExecutorSchema> = async (options, context
       "--threshold",
       String(options.coverageThreshold ?? 0),
       ...excludeDirs.flatMap((d) => ["--exclude-dir", d]),
+      ...paths(options.coverageReasonCheck === undefined ? [] : [options.coverageReasonCheck], project).flatMap((f) => [
+        "--reason-check",
+        f,
+      ]),
       ...shards.flatMap((s) => ["--stats", s.stats]),
     ],
     { cwd: context.root, env: luaEnv(context.root, options) },

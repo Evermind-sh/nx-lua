@@ -11,6 +11,8 @@ export const packageFile = (...parts: string[]): string => resolve(__dirname, ".
 /** The options every executor takes from the plugin's. */
 export interface LuaOptions {
   lua?: string;
+  /** A command to run the interpreter through, such as a resource limiter. */
+  commandPrefix?: string[];
   luaVersion?: string;
   rocksTree?: string;
 }
@@ -84,6 +86,19 @@ export const run = (
       child.stdin.end(opts.input);
     }
   });
+
+/**
+ * The command and arguments that run `command args` through `prefix` (a wrapper such as a resource limiter, which runs
+ * the rest of its arguments): `[prefix[0], [...prefix.slice(1), command, ...args]]`, or `command args` with no prefix.
+ */
+export const prefixed = (
+  prefix: readonly string[] | undefined,
+  command: string,
+  args: readonly string[],
+): [string, string[]] => {
+  const [head, ...rest] = [...(prefix ?? []), command, ...args];
+  return [head ?? command, rest];
+};
 
 /** `join` for workspace-relative paths that keeps them relative. */
 export const rel = (...parts: string[]): string => join(...parts.filter((p) => p !== "."));

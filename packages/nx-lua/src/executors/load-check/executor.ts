@@ -4,7 +4,7 @@
 import type { PromiseExecutor } from "@nx/devkit";
 import { relative } from "node:path";
 import { diskTree, filesUnder, isLua, nestedRoots } from "../../utils/files";
-import { allRoots, packageFile, paths, projectOf, rel, run } from "../../utils/lua";
+import { allRoots, packageFile, paths, prefixed, projectOf, rel, run } from "../../utils/lua";
 import type { LoadCheckExecutorSchema } from "./schema";
 
 /** The problems in load-check.lua's report: one `<path>\t<error>` line per file that failed to load. */
@@ -35,11 +35,14 @@ const runExecutor: PromiseExecutor<LoadCheckExecutorSchema> = async (options, co
     console.log(`${project.name}: no Lua files under ${dir}`);
     return { success: true };
   }
-  const result = await run(options.lua ?? "luajit", [packageFile("lua", "load-check.lua")], {
-    cwd: context.root,
-    input: files.join("\n") + "\n",
-    quiet: true,
-  });
+  const result = await run(
+    ...prefixed(options.commandPrefix, options.lua ?? "luajit", [packageFile("lua", "load-check.lua")]),
+    {
+      cwd: context.root,
+      input: files.join("\n") + "\n",
+      quiet: true,
+    },
+  );
   if (result.code !== 0) {
     console.error(result.output);
     return { success: false };

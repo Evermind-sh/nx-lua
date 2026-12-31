@@ -70,7 +70,27 @@ try {
   nx(["g", `${name}:library`, "libs/greet", "--no-interactive"]);
   nx(["g", `${name}:library`, "util", "--language=lua", "--no-interactive"]);
   // a second library that requires the first: the graph must show it and its specs must reach greet's compiled Lua
-  write("libs/hello/project.json", JSON.stringify({ name: "hello", projectType: "library" }));
+  // its compile and load-check run through a commandPrefix that logs what it runs, and its exclusion reasons must name
+  // an end-to-end spec that exists
+  const logged = ["sh", "-c", 'echo "$1 $(basename "$2")" >> wrapped.log; exec "$@"', "sh"];
+  write(
+    "libs/hello/project.json",
+    JSON.stringify({
+      name: "hello",
+      projectType: "library",
+      targets: {
+        compile: { options: { commandPrefix: logged } },
+        "load-check": { options: { commandPrefix: logged } },
+        test: { options: { coverageReasonCheck: "tools/reason-check.lua" } },
+      },
+    }),
+  );
+  write("libs/hello/untested.tl", "return { later = function(): integer return 1 end }\n");
+  write("libs/hello/coverage.lua", 'return { exclude = { ["untested.tl"] = "covered by e2e/hello_e2e.tl" } }\n');
+  write(
+    "tools/reason-check.lua",
+    'return function(path, reason)\n\tlocal spec = reason:match("^covered by (%S+)$")\n\tif not spec or not io.open(spec) then\n\t\treturn "names no end-to-end spec that exists"\n\tend\nend\n',
+  );
   write(
     "libs/hello/init.tl",
     'local greet = require("greet")\nreturn { world = function(): string return greet.greet("world") end }\n',
@@ -99,7 +119,27 @@ try {
 
   nx(["run-many", "-t", "compile", "lint", "test", "load-check", "--output-style=stream"]);
   assert.match(nx(["run", "hello:test", "--output-style=stream", "--skip-nx-cache"]), /2 successes/);
+  const wrapped = readFileSync(join(workspace, "wrapped.log"), "utf8");
+  for (const run of ["luajit compile.lua", "luajit load-check.lua"]) assert.ok(wrapped.includes(run), `no ${run}`);
+  assert.match(
+    nx(["run", "hello:test:coverage", "--output-style=stream"], true),
+    /untested\.tl: names no end-to-end spec that exists/,
+  );
+  write("e2e/hello_e2e.tl", "");
   assert.match(nx(["run", "hello:test:coverage", "--output-style=stream"]), /100\.00% line coverage/);
+
+  // a file no project owns, compiled through the API as part of hello: greet resolves along hello's module path
+  write("bench/greet_bench.tl", 'local greet = require("greet")\nreturn greet.greet("bench")\n');
+  const compiled = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `require(${JSON.stringify(name)}).compileFile({ project: "hello", file: "bench/greet_bench.tl", out: "tmp/greet_bench.lua" }).then((r) => process.exit(r.success ? 0 : 1))`,
+    ],
+    { cwd: workspace, env, encoding: "utf8" },
+  );
+  assert.equal(compiled.status, 0, `compileFile failed:\n${compiled.stdout}${compiled.stderr}`);
+  assert.match(readFileSync(join(workspace, "tmp/greet_bench.lua"), "utf8"), /require\("greet"\)/);
   assert.match(nx(["run", "util:test:coverage", "--output-style=stream"]), /100\.00% line coverage/);
 
   // the failures the targets exist to catch

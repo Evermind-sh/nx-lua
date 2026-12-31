@@ -2,13 +2,15 @@
 -- with the project's files on stdin, one path a line:
 --
 --   lua compile.lua --out <dir> --path <tl module path> [--spec <prefix>]... [--global <module>]...
---                   [--target 5.1|5.3|5.4] [--compat off|optional|required] [--hook <file.lua>]... [--check] < files
+--                   [--target 5.1|5.3|5.4] [--compat off|optional|required] [--hook <file.lua>]... [--check]
+--                   [--project-root <dir>] [--project-name <name>] < files
 --
 --   lua compile.lua --path <tl module path> [options] --file <file.tl> --to <file.lua>
 --
 -- Each file's Lua goes to <out>/<same path>.lua. Warnings count as errors, except one: a spec may redeclare `assert`
 -- (`local assert = require("luassert")`). Files whose path starts with a `--spec` prefix also see busted's globals.
--- `--check` type-checks and writes nothing. The second form compiles one file, for a caller outside the executor.
+-- `--check` type-checks and writes nothing. The second form compiles one file, for a caller outside the executor
+-- (compileFile in the package's API builds its arguments the way the executor does).
 --
 -- tl must be on the Lua path (the executor puts the workspace's rocks tree there). `--path` is tl's module path, the
 -- folders a `require` is resolved from for type checking, as `?.lua` patterns: tl tries `.tl` and `.d.tl` for each.
@@ -18,9 +20,12 @@
 -- the sources' environment checked cleanly (spec_env_from), so the dependency tree the two share is checked once.
 --
 -- A hook is a Lua file returning a table with any of:
---   module(file, module_type)     called for each file that compiled, with the type tl gave its module
---   done(write, check_only)       called once at the end; `write(path, text)` writes a file
--- so a workspace can derive more output from the checked types without its own compiler.
+--   module(file, module_type, context)   called for each file that compiled, with the type tl gave its module
+--   done(write, check_only, context)     called once at the end; `write(path, text)` writes a file
+-- so a workspace can derive more output from the checked types without its own compiler. `context` is
+-- { out_dir = <--out>, project_root = <--project-root>, project_name = <--project-name>, check_only = <--check> }, the
+-- paths relative to the workspace root (the working directory); out_dir is set under --check too, though nothing is
+-- written there.
 --
 -- LuaJIT's JIT compiler is switched off: on tl's code it records traces it throws away, and with it off a check takes
 -- less than half the CPU time and about a fifth less memory, with the same Lua written.
@@ -33,6 +38,7 @@ local unpack = table.unpack or unpack
 local out_dir, tl_path, gen_target, gen_compat = nil, nil, "5.1", "off"
 local specs, globals, hook_files = {}, {}, {}
 local check_only, single = false, {}
+local project_root, project_name = nil, nil
 local i = 1
 while i <= #arg do
 	local a = arg[i]
@@ -56,6 +62,10 @@ while i <= #arg do
 		gen_compat = value()
 	elseif a == "--hook" then
 		hook_files[#hook_files + 1] = value()
+	elseif a == "--project-root" then
+		project_root = value():gsub("/$", "")
+	elseif a == "--project-name" then
+		project_name = value()
 	elseif a == "--file" or a == "--to" then
 		single[a:sub(3)] = value()
 	else
@@ -65,6 +75,9 @@ while i <= #arg do
 end
 assert(tl_path, "compile.lua: --path is required")
 tl.path = tl_path
+
+-- what a hook is told about the run
+local context = { out_dir = out_dir, project_root = project_root, project_name = project_name, check_only = check_only }
 
 local hooks = {}
 for _, file in ipairs(hook_files) do
@@ -294,7 +307,7 @@ for _, file in ipairs(list) do
 		end
 		for _, hook in ipairs(hooks) do
 			if hook.module then
-				hook.module(file, module_type)
+				hook.module(file, module_type, context)
 			end
 		end
 	else
@@ -304,7 +317,7 @@ for _, file in ipairs(list) do
 end
 for _, hook in ipairs(hooks) do
 	if hook.done then
-		hook.done(write, check_only)
+		hook.done(write, check_only, context)
 	end
 end
 
