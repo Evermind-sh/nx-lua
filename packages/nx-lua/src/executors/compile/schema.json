@@ -10,6 +10,11 @@
       "description": "The Lua interpreter that runs tl: a command on PATH or a path.",
       "default": "luajit"
     },
+    "commandPrefix": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "A command to run the interpreter through, such as a resource limiter: it gets the interpreter and its arguments after its own."
+    },
     "luaVersion": {
       "type": "string",
       "description": "The Lua version of the rocks tree, as in <rocksTree>/share/lua/<luaVersion>.",
@@ -71,7 +76,7 @@
     "hooks": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Lua files returning { module = function(file, type), done = function(write, check_only) }, to derive more output from the checked types."
+      "description": "Lua files returning { module = function(file, type, context), done = function(write, check_only, context) }, to derive more output from the checked types. context is { out_dir, project_root, project_name, check_only }."
     },
     "check": {
       "type": "boolean",

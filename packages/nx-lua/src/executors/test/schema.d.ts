@@ -15,5 +15,6 @@ export interface TestExecutorSchema {
   coverage?: boolean;
   coverageThreshold?: number;
   coverageDir?: string;
+  coverageReasonCheck?: string;
   parallel?: number;
 }

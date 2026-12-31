@@ -35,7 +35,7 @@ those checks, say so in your pull request rather than turning the check off.
 
 ```
 packages/nx-lua/
-  src/index.ts                the plugin's entry: createNodes, createDependencies
+  src/index.ts                the plugin's entry (createNodes, createDependencies) and the API (README, "API")
   src/plugin/                 finding projects (create-nodes.ts) and inferring their targets (infer.ts), options
   src/graph/                  the require scanner, module resolution and createDependencies
   src/executors/<name>/       compile, test and load-check: options, then a Lua script from lua/

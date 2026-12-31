@@ -1,5 +1,6 @@
 export interface CompileExecutorSchema {
   lua?: string;
+  commandPrefix?: string[];
   luaVersion?: string;
   rocksTree?: string;
   outDir?: string;

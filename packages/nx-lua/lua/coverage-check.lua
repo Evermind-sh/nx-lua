@@ -2,7 +2,7 @@
 -- after the specs under `-c coverage`:
 --
 --   lua coverage-check.lua --root <project root> --prefix <counted dir> --out <dir> [--teal] [--threshold <percent>]
---                          [--exclude-dir <dir>]... --stats <shard file>...
+--                          [--exclude-dir <dir>]... [--reason-check <file.lua>] --stats <shard file>...
 --
 -- Counts every Lua file under <counted dir> (the project's compiled mirror, or its root for plain Lua), modules no spec
 -- loads included, minus the --exclude-dir folders (workspace paths: nested projects, the spec folder). With --teal, a
@@ -14,8 +14,13 @@
 --   return { exclude = { ["main.tl"] = "entry point; covered by the e2e specs", ["views/"] = "drawing code" } }
 --
 -- A path ending in / excludes a whole folder, and "./" the whole project.
+--
+-- With --reason-check, that Lua file returns a function called as check(path, reason, project_root) for each exclusion,
+-- from the workspace root: it returns nothing to accept the reason, or a message saying what is wrong with it. Every
+-- exclusion is checked, and the run fails, listing each message, before any coverage is counted. A workspace whose
+-- reasons name the end-to-end spec that covers the file can check that the spec exists, say.
 local root, prefix, out, teal, threshold = nil, nil, nil, false, 0
-local exclude_dirs, shards = {}, {}
+local exclude_dirs, shards, reason_check = {}, {}, nil
 local i = 1
 while i <= #arg do
 	local a = arg[i]
@@ -35,6 +40,8 @@ while i <= #arg do
 		threshold = assert(tonumber((value())), "--threshold needs a number")
 	elseif a == "--exclude-dir" then
 		exclude_dirs[#exclude_dirs + 1] = value():gsub("/$", "")
+	elseif a == "--reason-check" then
+		reason_check = value()
 	elseif a == "--stats" then
 		shards[#shards + 1] = value()
 	else
@@ -76,17 +83,45 @@ local excluded = {}
 local config = (root == "." and "" or root .. "/") .. "coverage.lua"
 if exists(config) then
 	local conf = assert(loadfile(config))()
+	local entries = {}
 	for path, reason in pairs(conf.exclude or {}) do
 		assert(type(reason) == "string" and reason ~= "", config .. ": " .. path .. " needs a reason")
 		local full = (root == "." and "" or root .. "/") .. path
 		assert(path == "./" or exists(full:gsub("/$", "")), config .. ": " .. path .. " does not exist")
-		if path == "./" then
-			print(("%s: excluded from line coverage (%s)"):format(root, reason))
+		entries[#entries + 1] = { path = path, reason = reason, full = full }
+	end
+	-- the same order every run, so the messages are too
+	table.sort(entries, function(a, b)
+		return a.path < b.path
+	end)
+	if reason_check then
+		local check = assert(dofile(reason_check), reason_check .. " must return a function")
+		assert(type(check) == "function", reason_check .. " must return a function")
+		local problems = {}
+		for _, e in ipairs(entries) do
+			local ok, message = pcall(check, e.path, e.reason, root)
+			if not ok then
+				problems[#problems + 1] = ("%s: %s: %s failed: %s"):format(config, e.path, reason_check, tostring(message))
+			elseif message ~= nil and message ~= true then
+				problems[#problems + 1] = ("%s: %s: %s"):format(config, e.path, tostring(message))
+			end
+		end
+		if #problems > 0 then
+			for _, p in ipairs(problems) do
+				io.stderr:write(p, "\n")
+			end
+			io.stderr:write(("%s: %d of %d exclusion reasons rejected\n"):format(root, #problems, #entries))
+			os.exit(1)
+		end
+	end
+	for _, e in ipairs(entries) do
+		if e.path == "./" then
+			print(("%s: excluded from line coverage (%s)"):format(root, e.reason))
 			os.exit(0)
-		elseif path:sub(-1) == "/" then
-			exclude_dirs[#exclude_dirs + 1] = full:sub(1, -2)
+		elseif e.path:sub(-1) == "/" then
+			exclude_dirs[#exclude_dirs + 1] = e.full:sub(1, -2)
 		else
-			excluded[counted(path)] = true
+			excluded[counted(e.path)] = true
 		end
 	end
 end
