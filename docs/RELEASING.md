@@ -42,9 +42,8 @@ failed job (**Re-run failed jobs**): it stages the same tarball.
 
 ## Setup the release depends on
 
-Run once, with `tools/setup-release.sh` (each step is a dry run unless given `--apply`), in this order: `github`, then
-`bootstrap`, then, a few minutes later, `trust`, then the first release within two days. Keep it as it is afterwards,
-and use this list to rebuild it if the repo or package ever moves. Each setting can be changed with the commands shown.
+Already done. Keep it as it is, and use this list to rebuild it if the repo or package ever moves. Each setting can be
+changed with the commands shown.
 
 - **`npm` environment** on GitHub, with deployment branches limited to `main`. The stage job runs in it. Optionally add
   a required reviewer (Settings → Environments → npm) so the stage job waits for a click.
@@ -55,11 +54,12 @@ and use this list to rebuild it if the repo or package ever moves. Each setting 
 - **A tag ruleset, "release tags"**, so only repository admins (role 5) can move or delete a `v*` tag. It restricts
   `update` and `deletion` only: the release job creates tags with the Actions token, and GitHub does not let the
   Actions app bypass a ruleset.
+  `gh api -X POST repos/Evermind-sh/nx-lua/rulesets --input - <<< '{"name":"release tags","target":"tag","enforcement":"active","conditions":{"ref_name":{"include":["refs/tags/v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"}],"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}]}'`.
 - **The `evermind-sh` npm organization** (free plan; public packages need no paid plan), with 2FA required for members.
 - **The package on npm.** `npm trust` only works on a package that exists, and a staged version that is rejected never
-  becomes one, so `0.0.0` is published by hand as a placeholder (`tools/setup-release.sh bootstrap`, which runs
-  `npm publish ./dist/packages/nx-lua --access public --provenance=false`) and deprecated once the first real version
-  is approved.
+  becomes one, so `0.0.0` was published by hand as a placeholder (`npm publish ./dist/packages/nx-lua --access public
+--provenance=false`). Deprecate it now that a real version is out:
+  `npm deprecate @evermind-sh/nx-lua@0.0.0 "placeholder, use 0.1.0 or later"`.
 - **The trusted publisher**, which allows only `release.yml` in the `npm` environment and only `npm stage publish`, so
   every automated publish needs a maintainer's 2FA approval: `npm trust github @evermind-sh/nx-lua
 --file release.yml --repo Evermind-sh/nx-lua --env npm --allow-stage-publish`. It appears under the
