@@ -1,3 +1,9 @@
+## 0.1.1 (2026-12-31)
+
+### 🚀 Features
+
+- add commandPrefix to compile and load-check, compileFile, coverage reason checks, hook context and graph exports ([#9](https://github.com/Evermind-sh/nx-lua/pull/9))
+
 ## 0.1.0 (2026-12-30)
 
 ### 🚀 Features
